@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard - Banana Paradise</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    body { font-family: 'Segoe UI', sans-serif; }
+  </style>
+</head>
+<body class="bg-gray-100">
+
+  <div class="flex h-screen">
+    <!-- Sidebar -->
+    <div class="w-72 bg-white shadow-xl">
+      <div class="p-6 border-b">
+        <h1 class="text-2xl font-bold flex items-center gap-3">
+          🍌 Admin Panel
+        </h1>
+      </div>
+      <div class="p-4">
+        <a href="#" onclick="showSection('products')" class="flex items-center gap-3 px-5 py-4 hover:bg-yellow-50 rounded-2xl mb-1 active">
+          <i class="fas fa-box"></i> Products
+        </a>
+        <a href="#" onclick="showSection('orders')" class="flex items-center gap-3 px-5 py-4 hover:bg-yellow-50 rounded-2xl mb-1">
+          <i class="fas fa-shopping-bag"></i> Orders
+        </a>
+        <a href="#" onclick="showSection('stock')" class="flex items-center gap-3 px-5 py-4 hover:bg-yellow-50 rounded-2xl">
+          <i class="fas fa-warehouse"></i> Stock Management
+        </a>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex-1 overflow-auto">
+      <!-- Top Bar -->
+      <div class="bg-white shadow p-5 flex justify-between items-center">
+        <h2 id="page-title" class="text-3xl font-bold">Products Management</h2>
+        <div class="flex items-center gap-4">
+          <span class="text-gray-600">Welcome, Admin</span>
+          <button onclick="logout()" 
+                  class="bg-red-500 text-white px-6 py-2 rounded-xl hover:bg-red-600">
+            Logout
+          </button>
+        </div>
+      </div>
+
+      <!-- Products Section -->
+      <div id="products-section" class="p-8">
+        <div class="flex justify-between items-center mb-6">
+          <h3 class="text-2xl font-semibold">All Products</h3>
+          <button onclick="showAddProductModal()" 
+                  class="bg-yellow-600 text-white px-6 py-3 rounded-2xl flex items-center gap-2">
+            <i class="fas fa-plus"></i> Add New Product
+          </button>
+        </div>
+
+        <div id="product-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+      </div>
+
+      <!-- Orders Section (Hidden by default) -->
+      <div id="orders-section" class="p-8 hidden">
+        <h3 class="text-2xl font-semibold mb-6">Recent Orders</h3>
+        <div id="orders-list" class="space-y-4"></div>
+      </div>
+
+      <!-- Stock Section -->
+      <div id="stock-section" class="p-8 hidden">
+        <h3 class="text-2xl font-semibold mb-6">Stock Management</h3>
+        <div id="stock-list" class="space-y-4"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Product Modal -->
+  <div id="add-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center">
+    <div class="bg-white rounded-3xl p-8 w-full max-w-md">
+      <h3 class="text-2xl font-bold mb-6">Add New Product</h3>
+      <input type="text" id="new-name" placeholder="Product Name" class="w-full border rounded-2xl px-5 py-4 mb-4">
+      <input type="number" id="new-price" placeholder="Price per kg" step="0.1" class="w-full border rounded-2xl px-5 py-4 mb-4">
+      <input type="number" id="new-stock" placeholder="Stock (kg)" class="w-full border rounded-2xl px-5 py-4 mb-4">
+      <input type="text" id="new-image" placeholder="Image URL" class="w-full border rounded-2xl px-5 py-4 mb-6">
+
+      <div class="flex gap-4">
+        <button onclick="hideModal()" class="flex-1 py-4 border rounded-2xl">Cancel</button>
+        <button onclick="addNewProduct()" class="flex-1 bg-yellow-600 text-white py-4 rounded-2xl">Add Product</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let products = JSON.parse(localStorage.getItem('adminProducts')) || [
+      { id: 1, name: "Cavendish Banana", price: 2.5, stock: 120, image: "https://picsum.photos/id/20/300/200" },
+      { id: 2, name: "Red Banana", price: 3.8, stock: 45, image: "https://picsum.photos/id/201/300/200" },
+      { id: 3, name: "Organic Banana", price: 4.2, stock: 80, image: "https://picsum.photos/id/292/300/200" }
+    ];
+
+    function saveProducts() {
+      localStorage.setItem('adminProducts', JSON.stringify(products));
+    }
+
+    function renderProducts() {
+      const container = document.getElementById('product-list');
+      container.innerHTML = products.map(p => `
+        <div class="bg-white rounded-3xl p-6 shadow">
+          <img src="${p.image}" class="w-full h-40 object-cover rounded-2xl mb-4">
+          <h4 class="font-bold text-lg">${p.name}</h4>
+          <p class="text-yellow-600 font-semibold">$${p.price} / kg</p>
+          <p class="text-sm text-gray-500">Stock: ${p.stock} kg</p>
+          <div class="mt-4 flex gap-3">
+            <button onclick="editProduct(${p.id})" class="flex-1 bg-gray-100 py-3 rounded-2xl text-sm">Edit</button>
+            <button onclick="deleteProduct(${p.id})" class="flex-1 bg-red-100 text-red-600 py-3 rounded-2xl text-sm">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function showAddProductModal() {
+      document.getElementById('add-modal').classList.remove('hidden');
+    }
+
+    function hideModal() {
+      document.getElementById('add-modal').classList.add('hidden');
+    }
+
+    function addNewProduct() {
+      const name = document.getElementById('new-name').value;
+      const price = parseFloat(document.getElementById('new-price').value);
+      const stock = parseInt(document.getElementById('new-stock').value);
+      const image = document.getElementById('new-image').value || "https://picsum.photos/id/20/300/200";
+
+      if (!name || !price || !stock) {
+        alert("Please fill all fields");
+        return;
+      }
+
+      products.push({
+        id: Date.now(),
+        name,
+        price,
+        stock,
+        image
+      });
+
+      saveProducts();
+      renderProducts();
+      hideModal();
+      alert("Product added successfully!");
+    }
+
+    function deleteProduct(id) {
+      if (confirm("Delete this product?")) {
+        products = products.filter(p => p.id !== id);
+        saveProducts();
+        renderProducts();
+      }
+    }
+
+    function editProduct(id) {
+      alert("Edit feature coming soon! (Simple demo)");
+    }
+
+    function showSection(section) {
+      document.querySelectorAll('#products-section, #orders-section, #stock-section').forEach(el => el.classList.add('hidden'));
+      document.getElementById(section + '-section').classList.remove('hidden');
+      document.getElementById('page-title').textContent = section === 'products' ? 'Products Management' : 
+                                                         section === 'orders' ? 'Orders Management' : 'Stock Management';
+    }
+
+    function logout() {
+      if (confirm("Logout from Admin Panel?")) {
+        window.location.href = "../index.html";
+      }
+    }
+
+    // Fake orders
+    function renderFakeOrders() {
+      const ordersHTML = `
+        <div class="bg-white p-6 rounded-3xl">
+          <p><strong>Order #1001</strong> - CHET CHANTHY</p>
+          <p class="text-green-600">Status: Delivered</p>
+        </div>
+      `;
+      document.getElementById('orders-list').innerHTML = ordersHTML;
+    }
+
+    // Initialize
+    renderProducts();
+    renderFakeOrders();
+  </script>
+</body>
+</html>

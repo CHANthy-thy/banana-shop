@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shop - Banana Paradise 🍌</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    body { font-family: 'Segoe UI', sans-serif; }
+    .card-hover:hover { transform: translateY(-8px); transition: all 0.3s; }
+  </style>
+</head>
+<body class="bg-yellow-50">
+
+  <!-- Navbar -->
+  <nav class="bg-yellow-600 text-white shadow-lg sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+      <a href="index.html" class="text-3xl font-bold flex items-center gap-2">
+        🍌 Banana Paradise
+      </a>
+      <div class="flex items-center gap-8 text-lg">
+        <a href="products.html" class="hover:text-yellow-200 font-semibold">Shop</a>
+        <a href="cart.html" class="flex items-center gap-2 hover:text-yellow-200">
+          <i class="fas fa-shopping-cart"></i> Cart (<span id="nav-cart-count">0</span>)
+        </a>
+        <a href="admin/dashboard.html" class="bg-white text-yellow-600 px-5 py-2 rounded-xl font-medium">Admin</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="max-w-7xl mx-auto px-6 py-8">
+    <div class="flex justify-between items-center mb-8">
+      <h1 class="text-4xl font-bold">All Bananas</h1>
+      <div class="flex gap-3">
+        <input type="text" id="search-input" 
+               placeholder="Search bananas..." 
+               class="border border-gray-300 rounded-xl px-4 py-3 w-72 focus:outline-none focus:border-yellow-500">
+      </div>
+    </div>
+
+    <div id="products-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6"></div>
+  </div>
+
+  <script>
+    // Products with real images
+    let products = [
+      { 
+        id: 1, 
+        name: "Cavendish Banana", 
+        price: 2.5, 
+        stock: 120, 
+        image: "https://images.unsplash.com/photo-1543218024-57a70143c369", 
+        type: "Premium" 
+      },
+      { 
+        id: 2, 
+        name: "Red Banana", 
+        price: 3.8, 
+        stock: 45, 
+        image: "https://images.unsplash.com/photo-1587132137056-b4d4c2b6e3e3", 
+        type: "Rare" 
+      },
+      { 
+        id: 3, 
+        name: "Organic Banana", 
+        price: 4.2, 
+        stock: 80, 
+        image: "https://images.unsplash.com/photo-1603048297172-8f8f0b7d5c0c", 
+        type: "Organic" 
+      },
+      { 
+        id: 4, 
+        name: "Baby Banana", 
+        price: 5.5, 
+        stock: 60, 
+        image: "https://images.unsplash.com/photo-1623060042341-5c6f5e5f5f5f", 
+        type: "Sweet" 
+      },
+      { 
+        id: 5, 
+        name: "Plantain Banana", 
+        price: 2.8, 
+        stock: 95, 
+        image: "https://images.unsplash.com/photo-1593001870114-9b5a5c8a5c5c", 
+        type: "Cooking" 
+      }
+    ];
+
+    function renderProducts(filteredProducts) {
+      const container = document.getElementById('products-grid');
+      container.innerHTML = filteredProducts.map(p => `
+        <div class="bg-white rounded-3xl overflow-hidden shadow-md card-hover">
+          <img src="${p.image}" class="w-full h-52 object-cover" alt="${p.name}">
+          <div class="p-5">
+            <span class="text-xs bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full">${p.type}</span>
+            <h3 class="font-bold text-xl mt-3">${p.name}</h3>
+            <p class="text-yellow-600 font-semibold text-2xl">$${p.price} <span class="text-sm font-normal text-gray-500">/ kg</span></p>
+            <p class="text-sm text-gray-500 mt-1">Stock: ${p.stock} kg</p>
+            
+            <div class="flex gap-2 mt-5">
+              <button onclick="viewDetail(${p.id})" 
+                      class="flex-1 border border-yellow-500 text-yellow-600 py-3 rounded-2xl font-medium hover:bg-yellow-50">
+                Details
+              </button>
+              <button onclick="addToCart(${p.id})" 
+                      class="flex-1 bg-yellow-500 hover:bg-yellow-600 text-white py-3 rounded-2xl font-medium">
+                Add to Cart
+              </button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addToCart(id) {
+      let cart = JSON.parse(localStorage.getItem('cart')) || [];
+      const product = products.find(p => p.id === id);
+      
+      const existing = cart.find(item => item.id === id);
+      if (existing) {
+        existing.quantity += 1;
+      } else {
+        cart.push({...product, quantity: 1});
+      }
+
+      localStorage.setItem('cart', JSON.stringify(cart));
+      updateCartCount();
+      alert(`${product.name} added to cart! 🍌`);
+    }
+
+    function viewDetail(id) {
+      window.location.href = `product-detail.html?id=${id}`;
+    }
+
+    function updateCartCount() {
+      const cart = JSON.parse(localStorage.getItem('cart')) || [];
+      const count = cart.reduce((sum, item) => sum + item.quantity, 0);
+      document.getElementById('nav-cart-count').textContent = count;
+    }
+
+    // Search functionality
+    document.getElementById('search-input').addEventListener('input', (e) => {
+      const searchTerm = e.target.value.toLowerCase();
+      const filtered = products.filter(p => 
+        p.name.toLowerCase().includes(searchTerm)
+      );
+      renderProducts(filtered);
+    });
+
+    // Initialize page
+    renderProducts(products);
+    updateCartCount();
+  </script>
+</body>
+</html>
